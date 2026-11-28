@@ -11,7 +11,8 @@ import { badgeFor, listingsFor } from "@/lib/storefront";
 import { ColourSwatches, LengthTiles, StyleOptions } from "@/components/variant-picker";
 import { BuyBox } from "@/components/buy-box";
 import { ArrowIcon, Eyebrow, TrustList, display, focusRing } from "@/components/store";
-import { DESCRIPTION_MAX, breadcrumbJsonLd, fullTitle, jsonLdString, productJsonLd, productPath, truncate } from "@/lib/seo-meta";
+import { breadcrumbJsonLd, jsonLdString, productJsonLd, productPath } from "@/lib/seo-meta";
+import { productDescription, productGroupJsonLd, productTitle } from "@/lib/seo-product";
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ available?: string }> };
 
@@ -23,8 +24,8 @@ const getProduct = cache((slug: string) => productStore.getPublishedBySlug(slug)
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return {};
-  const title = fullTitle(product.name);
-  const description = truncate(product.summary, DESCRIPTION_MAX);
+  const title = productTitle(product);
+  const description = productDescription(product);
   return {
     title: { absolute: title },
     description,
@@ -98,7 +99,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
       </nav>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdString([productJsonLd(product), breadcrumbJsonLd(product)]) }}
+        dangerouslySetInnerHTML={{
+          __html: jsonLdString([productGroupJsonLd(product, all) ?? productJsonLd(product), breadcrumbJsonLd(product)]),
+        }}
       />
 
       <div className="mt-1 grid gap-7 md:grid-cols-2 md:gap-12">

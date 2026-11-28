@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { productStore } from "@/lib/catalogue";
+import { SITE_URL } from "@/lib/site";
+import { jsonLdString } from "@/lib/seo-meta";
 import { formatPounds } from "@/lib/stats";
 import { thumbUrl } from "@/lib/images/store";
 import { priceLadder, samePriceEveryColour, sectionsForShop, type ShopSection } from "@/lib/storefront";
@@ -10,6 +12,26 @@ export const metadata: Metadata = {
   title: { absolute: "Braided Fabric Cable for Lamps and Lights | The Cable Store" },
   description: "Three core fabric braided cable for lamp rewires and pendant lights, cut to length and dispatched from the UK.",
   alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "The Cable Store",
+    title: "Braided Fabric Cable for Lamps and Lights | The Cable Store",
+    description: "Three core fabric braided lighting flex in nine colours and styles, 3 to 50 metres, with free UK delivery.",
+    images: [{ url: "/hero-wide.webp", width: 1800, height: 600, alt: "Red round, black and white zig zag, and red twisted fabric braided lighting cable" }],
+  },
+};
+
+// Who runs the shop, for search engines: the brand, its address on the web, logo and contact email.
+const ORGANIZATION_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "OnlineStore",
+  name: "The Cable Store",
+  legalName: "Venture 58 Ltd",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo.png`,
+  email: "hello@thecable.store",
+  areaServed: "GB",
 };
 
 export const dynamic = "force-dynamic";
@@ -34,6 +56,7 @@ export default async function StoreHome() {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ORGANIZATION_JSON_LD) }} />
       <section aria-labelledby="hero-h" className="grid overflow-hidden rounded-[20px] bg-[#16181d] text-white max-sm:grid-rows-[200px_auto]">
         <picture className="contents">
           <source media="(max-width: 639px)" srcSet="/hero-phone.webp" />
