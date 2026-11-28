@@ -3,6 +3,7 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import { loadBusinessDetails, type BusinessDetails } from "./business";
 import { productStore, type ProductStore } from "./catalogue";
 import { buildInvoicePdf, type InvoiceOrder } from "./invoice";
+import { itemsFromMetadata } from "./cart";
 
 export class MissingBusinessDetails extends Error {
   constructor(public readonly missing: string[]) {
@@ -45,11 +46,16 @@ export async function recordPaidOrder(
 ): Promise<RecordResult> {
   if (session.payment_status !== "paid") return { status: "ignored", reason: "session is not paid" };
 
-  const sku = session.metadata?.sku;
-  const quantity = Number(session.metadata?.quantity);
-  const product = sku ? await products.getBySku(sku) : undefined;
-  if (!product || !Number.isInteger(quantity) || quantity < 1) {
-    console.error(`Paid Stripe session ${session.id} does not match a known product; no order recorded`);
+  // Every line must match a known product, or the order is not recorded (and is logged for the owner).
+  const paid = itemsFromMetadata(session.metadata);
+  const lines = [];
+  for (const item of paid) {
+    const product = await products.getBySku(item.sku);
+    if (!product) break;
+    lines.push({ sku: product.sku, name: product.name, quantity: item.quantity, unitPricePence: item.unitPricePence >= 0 ? item.unitPricePence : product.pricePence });
+  }
+  if (lines.length === 0 || lines.length !== paid.length) {
+    console.error(`Paid Stripe session ${session.id} does not match known products; no order recorded`);
     return { status: "ignored", reason: "unrecognised product" };
   }
 
@@ -61,7 +67,7 @@ export async function recordPaidOrder(
   if (!existing) {
     const shipping = session.collected_information?.shipping_details;
     const address = shipping?.address ?? session.customer_details?.address;
-    const total = session.amount_total ?? product.pricePence * quantity;
+    const total = session.amount_total ?? lines.reduce((s, l) => s + l.unitPricePence * l.quantity, 0);
     const shippingPence = session.shipping_cost?.amount_total ?? 0;
     try {
       const created = await db.order.create({
@@ -82,7 +88,7 @@ export async function recordPaidOrder(
           totalPence: total,
           currency: session.currency ?? "gbp",
           paidAt: new Date((session.created ?? Date.now() / 1000) * 1000),
-          items: { create: [{ sku: product.sku, name: product.name, unitPricePence: product.pricePence, quantity }] },
+          items: { create: lines },
         },
       });
       orderNumber = created.number;

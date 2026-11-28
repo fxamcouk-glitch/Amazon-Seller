@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Lock, Minus, Plus } from "lucide-react";
+import { Minus, Plus, ShoppingBag } from "lucide-react";
 import { formatPounds } from "@/lib/stats";
+import { addToBasket } from "@/app/(store)/basket/actions";
 
 const MAX_QUANTITY = 20; // the checkout accepts 1 to 20
 const FORM_ID = "buy-form";
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-// Quantity and "Buy now" for one product. Posts to /api/checkout, which sends the customer to
-// Stripe. On phones a bar with the price and "Buy now" stays at the bottom of the screen while
-// the main button is scrolled out of view. Without JavaScript the form still works (quantity 1).
+// Quantity and "Add to basket" for one product. On phones a bar with the price and the button stays
+// at the bottom of the screen while the main button is scrolled out of view. Without JavaScript the
+// form still works (quantity 1).
 export function BuyBox({ slug, unitPence, summary }: { slug: string; unitPence: number; summary: string }) {
   const [quantity, setQuantity] = useState(1);
   const [mainVisible, setMainVisible] = useState(true);
@@ -28,7 +29,7 @@ export function BuyBox({ slug, unitPence, summary }: { slug: string; unitPence: 
   const step = "inline-flex h-[52px] w-12 items-center justify-center rounded-[10px] disabled:text-muted/50 " + focusRing;
   return (
     <>
-      <form id={FORM_ID} action="/api/checkout" method="post" className="mt-3.5 flex flex-wrap items-end gap-3">
+      <form id={FORM_ID} action={addToBasket} className="mt-3.5 flex flex-wrap items-end gap-3">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="quantity" value={quantity} />
         <div role="group" aria-label="Quantity" className="grid gap-1">
@@ -50,11 +51,11 @@ export function BuyBox({ slug, unitPence, summary }: { slug: string; unitPence: 
           type="submit"
           className={`inline-flex min-h-[54px] flex-[1_1_200px] items-center justify-center gap-2.5 rounded-[10px] bg-accent px-5 text-[17px] font-bold text-accent-ink hover:brightness-90 ${focusRing}`}
         >
-          <Lock className="size-[18px]" aria-hidden />
-          <span>Buy now · <span className="tabular-nums">{total}</span></span>
+          <ShoppingBag className="size-[18px]" aria-hidden />
+          <span>Add to basket · <span className="tabular-nums">{total}</span></span>
         </button>
       </form>
-      <p className="mt-2.5 text-[13px] text-muted">You pay securely with Stripe on the next step. Free UK delivery included.</p>
+      <p className="mt-2.5 text-[13px] text-muted">Free UK delivery on every order. You pay securely with Stripe at checkout.</p>
 
       <div
         aria-hidden={mainVisible}
@@ -72,7 +73,7 @@ export function BuyBox({ slug, unitPence, summary }: { slug: string; unitPence: 
           tabIndex={mainVisible ? -1 : 0}
           className={`inline-flex min-h-[50px] flex-none items-center justify-center rounded-[10px] bg-accent px-6 font-bold text-accent-ink ${focusRing}`}
         >
-          Buy now
+          Add to basket
         </button>
       </div>
     </>

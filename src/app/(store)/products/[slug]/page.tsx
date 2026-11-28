@@ -14,7 +14,7 @@ import { ArrowIcon, Eyebrow, TrustList, display, focusRing } from "@/components/
 import { breadcrumbJsonLd, jsonLdString, productJsonLd, productPath } from "@/lib/seo-meta";
 import { productDescription, productGroupJsonLd, productTitle } from "@/lib/seo-product";
 
-type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ available?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ available?: string; added?: string; full?: string }> };
 
 // Products live in the database, which is not reachable while the site is being built, so these
 // pages are made on request. `cache` lets the page and its metadata share one lookup per request.
@@ -58,7 +58,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
   // Set by the checkout when Amazon had fewer left than the customer asked for.
-  const availableParam = (await searchParams)?.available;
+  const query = (await searchParams) ?? {};
+  const availableParam = query.available;
   const available = availableParam !== undefined && /^\d+$/.test(availableParam) ? Number(availableParam) : undefined;
 
   const all = await productStore.listPublished();
@@ -97,6 +98,19 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <li aria-current="page" className="min-w-0">{cable ? choice : heading}</li>
         </ol>
       </nav>
+      {query.added && (
+        <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-good-bg px-4 py-3 text-good">
+          <span className="font-semibold">Added to your basket.</span>
+          <span className="flex flex-wrap gap-2">
+            <Link href="/" className={`inline-flex min-h-11 items-center rounded-[10px] border border-good/40 px-4 font-semibold ${focusRing}`}>
+              Continue shopping
+            </Link>
+            <Link href="/basket" className={`inline-flex min-h-11 items-center rounded-[10px] bg-accent px-4 font-semibold text-accent-ink ${focusRing}`}>
+              View basket and checkout
+            </Link>
+          </span>
+        </div>
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -154,6 +168,11 @@ export default async function ProductPage({ params, searchParams }: Props) {
           <StyleOptions options={variants.styles} />
 
           <div className="mt-6 rounded-2xl border border-line bg-surface p-4 sm:p-[18px]">
+            {query.full && (
+              <p role="alert" className="mb-3 rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">
+                Your basket is full (12 different items). Please check out, or remove something first.
+              </p>
+            )}
             {available !== undefined && (
               <p role="alert" className="mb-3 rounded-lg bg-warn-bg px-3 py-2 text-sm text-warn">
                 {available === 0

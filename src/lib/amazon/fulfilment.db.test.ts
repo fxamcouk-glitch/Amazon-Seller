@@ -95,4 +95,14 @@ describe.skipIf(!db)("Amazon fulfilment with the database", () => {
     const p = await db!.product.findUniqueOrThrow({ where: { sku: "W-1" } });
     expect([p.inStock, p.stockQuantity, p.selfDispatch]).toEqual([true, 12, true]);
   });
+
+  it("sends only the items Amazon stores, leaving the owner's items for the owner", async () => {
+    await db!.product.create({ data: { sku: "CERAMIC-WALL-LIGHT-IP54", name: "Wall light", pricePence: 2500, selfDispatch: true } });
+    const order = await paidOrder();
+    await db!.orderItem.create({ data: { orderId: order.id, sku: "CERAMIC-WALL-LIGHT-IP54", name: "Wall light", unitPricePence: 2500, quantity: 1 } });
+    const amazon = fakeAmazon(() => ({}));
+    expect(await sendOrderToAmazon(db!, order.id, amazon as never)).toEqual({ status: "sent" });
+    const body = amazon.calls[0].body as { items: { sellerSku: string }[] };
+    expect(body.items.map((i) => i.sellerSku)).toEqual(["TCS-RD-3CORE-RED-10M"]);
+  });
 });

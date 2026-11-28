@@ -5,6 +5,7 @@ import { MissingBusinessDetails, ensureInvoice, getInvoicePdf, recordPaidOrder }
 import { handleStripeWebhook } from "./stripe-webhook";
 import { SAMPLE_PRODUCTS } from "./catalogue";
 import { PrismaProductStore } from "./prisma-product-store";
+import { itemsToMetadata } from "./cart";
 
 // Database tests run only when TEST_DATABASE_URL points at a disposable Postgres database.
 const url = process.env.TEST_DATABASE_URL;
@@ -74,6 +75,29 @@ describe.skipIf(!db)("orders and invoices (Postgres)", () => {
     });
   });
   afterAll(async () => db?.$disconnect());
+
+  it("records every line of a basket order at the price that was charged", async () => {
+    const second = SAMPLE_PRODUCTS[1];
+    await products.save({
+      sku: second.sku, name: second.name, displayName: second.name, slug: second.slug, pricePence: second.pricePence,
+      costPence: 0, summary: "", description: [], specs: [], inStock: true, published: true, image: null, imageAlt: "",
+    });
+    const metadata = itemsToMetadata([
+      { sku: product.sku, quantity: 2, unitPricePence: 1000 },
+      { sku: second.sku, quantity: 1, unitPricePence: 500 },
+    ]);
+    await record(session("cs_basket", { metadata, amount_total: 2500 }), env);
+    const order = await db!.order.findUniqueOrThrow({ where: { stripeSessionId: "cs_basket" }, include: { items: true } });
+    expect(order.items.map((i) => [i.sku, i.quantity, i.unitPricePence]).sort()).toEqual(
+      [[product.sku, 2, 1000], [second.sku, 1, 500]].sort(),
+    );
+    expect(order.totalPence).toBe(2500);
+  });
+
+  it("records nothing when a basket line is not a known product", async () => {
+    const metadata = itemsToMetadata([{ sku: product.sku, quantity: 1, unitPricePence: 1000 }, { sku: "NO-SUCH-SKU", quantity: 1, unitPricePence: 1 }]);
+    expect(await record(session("cs_bad", { metadata }), env)).toEqual({ status: "ignored", reason: "unrecognised product" });
+  });
 
   it("marks a Stripe test-mode order as a test and gives it no invoice number", async () => {
     const result = await record(session("cs_test_mode", { livemode: false }), env);

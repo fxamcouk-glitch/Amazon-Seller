@@ -11,6 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
   const { error, notice } = await searchParams;
   const orders = hasDatabase() ? await listOrders(getDb()) : null;
+  // Products the owner posts: shown under the dispatch status so mixed orders are not missed.
+  const ownSkus = hasDatabase()
+    ? new Set((await getDb().product.findMany({ where: { selfDispatch: true }, select: { sku: true } })).map((p) => p.sku))
+    : new Set<string>();
 
   return (
     <>
@@ -101,7 +105,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       ) : o.isTest ? (
                         <span className="text-muted">Not sent (test)</span>
                       ) : o.amazonSentAt ? (
-                        <span>With Amazon ({(o.amazonStatus ?? "received").toLowerCase()})</span>
+                        <span>
+                          With Amazon ({(o.amazonStatus ?? "received").toLowerCase()})
+                          {o.items.some((i) => ownSkus.has(i.sku)) && (
+                            <span className="block font-semibold text-warn">
+                              You post: {o.items.filter((i) => ownSkus.has(i.sku)).map((i) => `${i.quantity} x ${i.sku}`).join(", ")}
+                            </span>
+                          )}
+                        </span>
                       ) : o.status === "PAID" && o.amazonError === SELF_DISPATCH_NOTE ? (
                         <span className="font-semibold text-warn">You post this one (not stored at Amazon)</span>
                       ) : o.status === "PAID" ? (

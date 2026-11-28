@@ -79,16 +79,19 @@ export async function sendOrderToAmazon(db: PrismaClient, orderId: string, clien
   if (order.isTest) return { status: "failed", error: "Test order: not sent to Amazon" };
   if (order.amazonError === SELF_DISPATCH_NOTE) return { status: "self-dispatch" };
 
-  // Items the owner posts (not stored at Amazon) cannot be sent; the order is left for the owner.
-  const own = await db.product.count({ where: { sku: { in: order.items.map((i) => i.sku) }, selfDispatch: true } });
-  if (own > 0) {
+  // Items the owner posts (not stored at Amazon) are left for the owner; Amazon posts the rest.
+  const own = new Set(
+    (await db.product.findMany({ where: { sku: { in: order.items.map((i) => i.sku) }, selfDispatch: true }, select: { sku: true } })).map((p) => p.sku),
+  );
+  const forAmazon = order.items.filter((i) => !own.has(i.sku));
+  if (forAmazon.length === 0) {
     await db.order.update({ where: { id: order.id }, data: { amazonError: SELF_DISPATCH_NOTE } });
     return { status: "self-dispatch" };
   }
 
   const id = fulfilmentIdFor(order.number);
   try {
-    await client.callAPI({ operation: "createFulfillmentOrder", endpoint: "fulfillmentOutbound", body: fulfilmentRequest(order) });
+    await client.callAPI({ operation: "createFulfillmentOrder", endpoint: "fulfillmentOutbound", body: fulfilmentRequest({ ...order, items: forAmazon }) });
   } catch (error) {
     if (!alreadyExists(error)) {
       await db.order.update({ where: { id: order.id }, data: { amazonError: message(error) } });

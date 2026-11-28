@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getDb, hasDatabase } from "@/lib/db";
 import { getOrderBySession } from "@/lib/orders";
 import { formatPounds } from "@/lib/stats";
+import { ClearBasket } from "@/components/clear-basket";
 
 export const metadata: Metadata = { title: "Thank you for your order", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function OrderSuccessPage({ searchParams }: { searchParams:
 
   return (
     <section className="max-w-xl">
+      {session_id && <ClearBasket />}
       <h1 className="text-2xl font-semibold">Thank you for your order</h1>
       {order ? (
         <>
