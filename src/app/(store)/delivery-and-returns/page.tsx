@@ -14,7 +14,7 @@ export default function DeliveryAndReturnsPage() {
       <h2>Delivery</h2>
       <ul>
         <li>Delivery to UK addresses is free on every order.</li>
-        <li>Orders are dispatched within [number] working days. You will receive an email when your order is on its way.</li>
+        <li>Orders are packed and posted within 1–2 working days. We email you a tracking link as soon as your order is on its way.</li>
         <li>We currently deliver to UK addresses only.</li>
       </ul>
 

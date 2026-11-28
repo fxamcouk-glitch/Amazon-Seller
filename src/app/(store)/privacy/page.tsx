@@ -26,16 +26,16 @@ export default function PrivacyPage() {
       <ul>
         <li>Stripe takes your payment. We never see your card details.</li>
         <li>Render hosts this website and its database, and Cloudflare provides our web address and network protection.</li>
-        <li>[Email provider] sends order emails.</li>
-        <li>[Amazon, if orders are sent from Amazon&apos;s warehouses: say so here.]</li>
+        <li>Resend sends our order and delivery emails, and Google Workspace handles emails you send to us.</li>
+        <li>Amazon packs and posts most orders from its UK warehouses, so it receives your name, delivery address and, if you give it, your phone number.</li>
       </ul>
 
       <h2>How long we keep it</h2>
-      <p>We keep order records for [six years] to meet accounting rules, then delete them.</p>
+      <p>We keep order records for six years to meet UK accounting rules, then delete them.</p>
 
       <h2>Cookies</h2>
       <p>
-        This shop does not use advertising or tracking cookies. [Update this if analytics or advertising tools are added.]
+        This shop does not use advertising, analytics or tracking cookies. It uses one cookie to remember what is in your basket.
       </p>
 
       <h2>Your rights</h2>
