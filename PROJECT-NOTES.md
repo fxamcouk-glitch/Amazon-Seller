@@ -267,3 +267,18 @@ Written 2026-10-24 so the planning from the first session isn't lost. This proje
     - scripts/check-mcf.ts confirms it (the preview is refused).
   - SITE_URL on Render is https://thecable.store, which still forwards to the Brand Store.
     - Stripe's after-payment page would go there, so fix it before taking payments: point the domain at Render, or set SITE_URL to the onrender address.
+- **thecable.store live on the new shop (2026-11-28):**
+  - Domain: Cloudflare apex A 216.24.57.1 and www CNAME cablestore-web.onrender.com. Render shows both verified, with certificates.
+  - Resend: domain verified in eu-west-1. Records added: DKIM TXT resend._domainkey, CNAME send/rsend, and _dmarc p=none.
+  - Search Console: hello@thecable.store owns the domain property (auto-verified) and the sitemap is submitted (55 pages).
+  - Render env holds the Stripe TEST keys (sk_test_, whsec_ of the "cablestore-web orders (test)" webhook), RESEND_API_KEY and EMAIL_FROM.
+  - Test order #1 was paid, recorded as TEST and emailed ([TEST] subject, delivered).
+- **Deployed 14d0b2c:**
+  - The basket: cookie, /basket, multi-line checkout, each line in Stripe metadata as item_N "SKU|qty|pence".
+  - SEO: titles, descriptions and ProductGroup markup.
+  - The thank-you page and the order email, both redesigned by Fable.
+  - The favicon set.
+- **Before switching to live Stripe keys:**
+  - The thank-you page and email promise "we'll email your tracking link". Either build the dispatch/tracking email or remove that line.
+  - The owner must confirm the "1–2 working days" dispatch wording.
+  - The live webhook's endpoint is the onrender URL; consider changing it to thecable.store.
