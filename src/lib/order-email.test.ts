@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { SAMPLE_PRODUCTS } from "./catalogue";
 import { createDb } from "./db";
 import type { EmailSender, OutgoingEmail, SendResult } from "./email/sender";
-import { sendOrderConfirmation } from "./order-email";
+import { sendOrderConfirmation, sendShippedEmail } from "./order-email";
 import { recordPaidOrder } from "./orders";
 import { PrismaProductStore } from "./prisma-product-store";
 import { handleStripeWebhook } from "./stripe-webhook";
@@ -198,5 +198,32 @@ describe.skipIf(!db)("order confirmation emails (Postgres)", () => {
       expect(out.status).toBe(200);
       expect(sender.attempts).toHaveLength(0);
     });
+  });
+
+  it("puts the private tracking link in the confirmation", async () => {
+    const orderId = await makeOrder("cs_track_1");
+    const sender = new FakeSender();
+    await sendOrderConfirmation(db!, orderId, { env, sender });
+    const { trackToken } = await db!.order.findUniqueOrThrow({ where: { id: orderId } });
+    expect(trackToken).toMatch(/^[A-Za-z0-9_-]{20,40}$/);
+    expect(sender.sent[0].text).toContain(`/order/track/${trackToken}`);
+    expect(sender.sent[0].html).toContain("Track your order");
+  });
+
+  it("emails the tracking once the parcel is posted, and only once", async () => {
+    const orderId = await makeOrder("cs_ship_1");
+    const sender = new FakeSender();
+    expect(await sendShippedEmail(db!, orderId, { env, sender })).toEqual({ status: "skipped", reason: "The order has not been posted yet." });
+
+    await db!.order.update({ where: { id: orderId }, data: { status: "SHIPPED", shippedAt: new Date(), carrier: "Royal Mail", trackingNumber: "AB123456789GB" } });
+    expect((await sendShippedEmail(db!, orderId, { env, sender })).status).toBe("sent");
+    expect(await sendShippedEmail(db!, orderId, { env, sender })).toEqual({ status: "already-sent" });
+    expect(sender.sent).toHaveLength(1);
+    const mail = sender.sent[0];
+    expect(mail.subject).toMatch(/^Your order #\d+ is on its way$/);
+    expect(mail.text).toContain("Royal Mail");
+    expect(mail.text).toContain("AB123456789GB");
+    expect(mail.text).toContain("https://www.royalmail.com/track-your-item#/tracking-results/AB123456789GB");
+    expect(mail.idempotencyKey).toBe(`order-${orderId}-shipped`);
   });
 });

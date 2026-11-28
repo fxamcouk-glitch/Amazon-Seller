@@ -1,9 +1,11 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 import { loadBusinessDetails } from "./business";
 import { isPlainEmail, loadEmailConfig } from "./email/config";
-import { buildConfirmationEmail } from "./email/content";
+import { buildConfirmationEmail, buildShippedEmail } from "./email/content";
 import { createEmailSender, type EmailSender } from "./email/sender";
 import { ensureInvoice, toInvoiceOrder } from "./orders";
+import { SITE_URL } from "./site";
+import { carrierTracking, ensureTrackToken, trackPath } from "./tracking";
 
 export type ConfirmationResult =
   | { status: "sent"; emailId: string }
@@ -56,6 +58,7 @@ export async function sendOrderConfirmation(db: PrismaClient, orderId: string, o
     { ...toInvoiceOrder({ ...order, invoice: null }), items: order.items },
     business.ok ? business.details : null,
     invoice?.number ?? null,
+    `${SITE_URL}${trackPath(await ensureTrackToken(db, orderId))}`,
   );
 
   const sender = opts.sender ?? createEmailSender(config.config);
@@ -78,5 +81,39 @@ export async function sendOrderConfirmation(db: PrismaClient, orderId: string, o
     return { status: "failed", error: result.error, retryable: result.retryable };
   }
   await record({ confirmationSentAt: new Date((opts.now ?? Date.now)()), confirmationEmailId: result.id, confirmationError: null });
+  return { status: "sent", emailId: result.id };
+}
+
+// Emails the customer once their parcel has been posted, with the tracking number and links.
+// Sent once per order (shippedEmailSentAt); test orders are emailed too, with "[TEST]" in the subject.
+export async function sendShippedEmail(db: PrismaClient, orderId: string, opts: Options = {}): Promise<ConfirmationResult> {
+  const env = opts.env ?? process.env;
+  const order = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
+  if (order.shippedEmailSentAt && !opts.force) return { status: "already-sent" };
+  if (!order.shippedAt) return { status: "skipped", reason: "The order has not been posted yet." };
+  const config = loadEmailConfig(env);
+  if (!config.ok) return { status: "skipped", reason: `Email is not set up (missing ${config.missing.join(", ")}).` };
+  if (!isPlainEmail(order.customerEmail)) return { status: "failed", error: "The customer's email address is missing or not valid.", retryable: false };
+
+  const t = carrierTracking(order.carrier, order.trackingNumber);
+  const business = loadBusinessDetails(env);
+  const { subject, html, text } = buildShippedEmail(
+    order,
+    { carrier: t.name, number: t.number, carrierUrl: t.url },
+    `${SITE_URL}${trackPath(await ensureTrackToken(db, orderId))}`,
+    business.ok ? business.details : null,
+  );
+  const sender = opts.sender ?? createEmailSender(config.config);
+  const result = await sender.send({
+    from: config.config.from,
+    to: order.customerEmail,
+    ...(config.config.replyTo ? { replyTo: config.config.replyTo } : {}),
+    subject: order.isTest ? `[TEST] ${subject}` : subject,
+    html,
+    text,
+    idempotencyKey: opts.force ? `order-${orderId}-shipped-${(opts.now ?? Date.now)()}` : `order-${orderId}-shipped`,
+  });
+  if (!result.ok) return { status: "failed", error: result.error, retryable: result.retryable };
+  await db.order.update({ where: { id: orderId }, data: { shippedEmailSentAt: new Date((opts.now ?? Date.now)()) } });
   return { status: "sent", emailId: result.id };
 }

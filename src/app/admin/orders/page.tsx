@@ -5,6 +5,7 @@ import { listOrders } from "@/lib/orders";
 import { formatInvoiceNumber } from "@/lib/invoice";
 import { formatPounds } from "@/lib/stats";
 import { SELF_DISPATCH_NOTE } from "@/lib/amazon/fulfilment";
+import { CARRIER_CHOICES } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -126,6 +127,26 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         </>
                       ) : (
                         <span className="text-muted">{o.status.toLowerCase()}</span>
+                      )}
+                      {o.status === "PAID" && !o.shippedAt && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-sm text-accent underline">Mark as posted</summary>
+                          <form method="post" action={`/api/admin/orders/${o.number}/shipped`} className="mt-2 grid gap-2">
+                            <label className="grid gap-1 text-xs font-medium">
+                              Carrier
+                              <select name="carrier" required defaultValue="Royal Mail" className="rounded-md border border-line bg-surface px-2 py-1 text-sm">
+                                {[...CARRIER_CHOICES, "Other"].map((c) => <option key={c}>{c}</option>)}
+                              </select>
+                            </label>
+                            <label className="grid gap-1 text-xs font-medium">
+                              Tracking number (optional)
+                              <input name="trackingNumber" autoComplete="off" className="rounded-md border border-line bg-surface px-2 py-1 text-sm" />
+                            </label>
+                            <button type="submit" className="rounded-md border border-line px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-accent">
+                              Save and email the customer
+                            </button>
+                          </form>
+                        </details>
                       )}
                     </td>
                   </tr>

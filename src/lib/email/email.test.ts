@@ -191,3 +191,29 @@ describe("ResendSender", () => {
     expect(!long.ok && long.error.length).toBeLessThanOrEqual(300);
   });
 });
+
+describe("on-its-way email", () => {
+  it("shows the carrier and tracking, escapes customer text, and links to the order page", async () => {
+    const { buildShippedEmail } = await import("./content");
+    const r = buildShippedEmail(
+      { number: 7, customerName: "Zoe <b>Brown</b>", items: [{ name: "Red <i>cable</i>", sku: "R", quantity: 2, unitPricePence: 100 }] },
+      { carrier: "Royal Mail", number: "AB123456789GB", carrierUrl: "https://www.royalmail.com/track-your-item#/tracking-results/AB123456789GB" },
+      "https://thecable.store/order/track/abcdefghijklmnopqrstuv",
+      null,
+    );
+    expect(r.subject).toBe("Your order #7 is on its way");
+    expect(r.html).not.toContain("<b>Brown");
+    expect(r.html).not.toContain("<i>cable");
+    expect(r.html).toContain("AB123456789GB");
+    expect(r.html).toContain("Track with Royal Mail");
+    expect(r.html).toContain("https://thecable.store/order/track/abcdefghijklmnopqrstuv");
+    expect(r.text).toContain("2 x Red <i>cable</i>");
+  });
+
+  it("still makes sense without a tracking number", async () => {
+    const { buildShippedEmail } = await import("./content");
+    const r = buildShippedEmail({ number: 8, customerName: "", items: [] }, { carrier: "Royal Mail", number: null, carrierUrl: null }, "https://thecable.store/order/track/x", null);
+    expect(r.text).toContain("Your parcel has been posted with Royal Mail.");
+    expect(r.html).toContain("View your order");
+  });
+});

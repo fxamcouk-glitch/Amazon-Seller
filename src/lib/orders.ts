@@ -4,6 +4,7 @@ import { loadBusinessDetails, type BusinessDetails } from "./business";
 import { productStore, type ProductStore } from "./catalogue";
 import { buildInvoicePdf, type InvoiceOrder } from "./invoice";
 import { itemsFromMetadata } from "./cart";
+import { newTrackToken } from "./tracking";
 
 export class MissingBusinessDetails extends Error {
   constructor(public readonly missing: string[]) {
@@ -74,6 +75,7 @@ export async function recordPaidOrder(
         data: {
           stripeSessionId: session.id,
           isTest: session.livemode === false,
+          trackToken: newTrackToken(),
           customerName: shipping?.name ?? session.customer_details?.name ?? "",
           customerEmail: session.customer_details?.email ?? "",
           customerPhone: session.customer_details?.phone ?? null,

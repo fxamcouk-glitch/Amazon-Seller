@@ -127,6 +127,8 @@ model Order {
   trackingNumber      String?
   carrier             String?
   shippedAt           DateTime?
+  trackToken          String?   @unique // the private link to the order's tracking page
+  shippedEmailSentAt  DateTime? // when the "on its way" email went out, so it is sent once
   items               OrderItem[]
   invoice             Invoice?
 

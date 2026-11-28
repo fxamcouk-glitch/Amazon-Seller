@@ -2,6 +2,7 @@ import { getDb, hasDatabase } from "../db";
 import { fulfilmentEnabled, refreshShipments, sendUnsentOrders } from "./fulfilment";
 import { liveAmazonClient } from "./live";
 import { applyStock, fetchSelfDispatchStock, fetchStock } from "./stock";
+import { sendShippedEmail } from "../order-email";
 
 // Every 15 minutes while the site runs: copy stock from Amazon, send any paid orders that have not
 // reached Amazon yet, and mark sent orders as shipped once Amazon posts them.
@@ -31,7 +32,7 @@ export async function runAmazonJobs(env: Record<string, string | undefined> = pr
       const sent = await sendUnsentOrders(db, client);
       if (sent) console.log(`Sent ${sent} waiting order(s) to Amazon`);
     }
-    const shipped = await refreshShipments(db, client);
+    const shipped = await refreshShipments(db, client, (orderId) => sendShippedEmail(db, orderId, { env }));
     if (shipped) console.log(`${shipped} order(s) shipped by Amazon`);
   } finally {
     running = false;

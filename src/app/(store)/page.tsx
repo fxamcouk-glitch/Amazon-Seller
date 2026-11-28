@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     siteName: "The Cable Store",
     title: "Braided Fabric Cable for Lamps and Lights | The Cable Store",
     description: "Three core fabric braided lighting flex in nine colours and styles, 3 to 50 metres, with free UK delivery.",
-    images: [{ url: "/hero-wide.webp", width: 1800, height: 600, alt: "Red round, black and white zig zag, and red twisted fabric braided lighting cable" }],
+    images: [{ url: "/hero-zigzag.webp", width: 976, height: 600, alt: "Black and white zig zag braided fabric lighting cable" }],
   },
 };
 
@@ -59,11 +59,11 @@ export default async function StoreHome() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ORGANIZATION_JSON_LD) }} />
       <section aria-labelledby="hero-h" className="grid overflow-hidden rounded-[20px] bg-[#16181d] text-white max-sm:grid-rows-[200px_auto]">
         <picture className="contents">
-          <source media="(max-width: 639px)" srcSet="/hero-phone.webp" />
+          <source media="(max-width: 639px)" srcSet="/hero-zigzag-phone.webp" />
           <img
-            src="/hero-wide.webp"
-            alt="Red round, black and white zig zag, and red twisted fabric braided lighting cable"
-            width={1800}
+            src="/hero-zigzag.webp"
+            alt="Black and white zig zag braided fabric lighting cable"
+            width={976}
             height={600}
             fetchPriority="high"
             className="col-start-1 row-start-1 size-full object-cover sm:min-h-[440px]"

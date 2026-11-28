@@ -126,7 +126,7 @@ export function shipmentUpdate(response: unknown): { amazonStatus?: string; trac
 }
 
 // Checks every sent order that has not shipped yet, and marks it shipped with its tracking.
-export async function refreshShipments(db: PrismaClient, client: Client): Promise<number> {
+export async function refreshShipments(db: PrismaClient, client: Client, onShipped?: (orderId: string) => Promise<unknown>): Promise<number> {
   const open = await db.order.findMany({
     where: { status: "PAID", isTest: false, amazonFulfilmentId: { not: null } },
     select: { id: true, amazonFulfilmentId: true },
@@ -141,7 +141,10 @@ export async function refreshShipments(db: PrismaClient, client: Client): Promis
       });
       const update = shipmentUpdate(response);
       await db.order.update({ where: { id: o.id }, data: { ...update, ...(update.shippedAt ? { status: "SHIPPED" } : {}) } });
-      if (update.shippedAt) shipped++;
+      if (update.shippedAt) {
+        shipped++;
+        if (onShipped) await onShipped(o.id).catch((error) => console.error(`Shipped email for ${o.amazonFulfilmentId} failed:`, error));
+      }
     } catch (error) {
       console.error(`Could not check Amazon order ${o.amazonFulfilmentId}:`, message(error));
     }
