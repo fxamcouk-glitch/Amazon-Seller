@@ -76,7 +76,8 @@ async function main() {
     const a = r.attributes ?? {};
     const title: string = v(a, "item_name")[0] ?? s?.itemName ?? sku;
     const bullets: string[] = v(a, "bullet_point");
-    const desc: string = v(a, "product_description")[0] ?? "";
+    // "a angled" in the Amazon listing text is a typo; the shop shows "an angled".
+    const desc: string = (v(a, "product_description")[0] ?? "").replace(/\bwith a angled\b/g, "with an angled");
     const price = Number(r.offers?.[0]?.price?.amount ?? a.purchasable_offer?.[0]?.our_price?.[0]?.schedule?.[0]?.value_with_tax ?? 0);
     const mfnQty = (r.fulfillmentAvailability ?? []).find((f: any) => f.fulfillmentChannelCode === "DEFAULT")?.quantity ?? 0;
     const stock = (fba.get(sku) ?? 0) + mfnQty;
