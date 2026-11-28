@@ -282,3 +282,10 @@ Written 2026-10-24 so the planning from the first session isn't lost. This proje
   - The thank-you page and email promise "we'll email your tracking link". Either build the dispatch/tracking email or remove that line.
   - The owner must confirm the "1–2 working days" dispatch wording.
   - The live webhook's endpoint is the onrender URL; consider changing it to thecable.store.
+- **Deployed dd9ea45 (2026-11-28):**
+  - Order tracking:
+    - Each order has a private page at /order/track/<token>; the confirmation email and thank-you page link to it.
+    - The "on its way" email goes out once: automatically when Amazon ships, or via "Mark as posted" on the Orders page.
+  - Home banner: colour picker with slow zoom.
+    - Only in-stock colours that have a banner photo are offered (now Zig Zag and Red Round; Red Twisted is sold out).
+    - The photos are public/hero-*.webp.
