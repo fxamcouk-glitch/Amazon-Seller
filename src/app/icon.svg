@@ -1,4 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-  <rect width="96" height="96" rx="20" fill="#1d4ed8"/>
-  <path d="M14 58c10-26 20-26 30 0s20 26 38-6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <!-- The Cable Store cable reel, simplified from the logo so it stays clear at 16px. -->
+  <rect width="96" height="96" rx="22" fill="#b4382f"/>
+  <g fill="#b4382f" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="48" cy="69" rx="33" ry="10"/>
+    <path d="M29 29V67a19 6.5 0 0 0 38 0V29Z"/>
+    <path d="M29 42a19 6.5 0 0 0 38 0M29 54a19 6.5 0 0 0 38 0" fill="none"/>
+    <ellipse cx="48" cy="27" rx="33" ry="10"/>
+    <ellipse cx="48" cy="27" rx="13" ry="4"/>
+  </g>
 </svg>
