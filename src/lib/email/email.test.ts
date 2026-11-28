@@ -55,9 +55,16 @@ describe("buildConfirmationEmail", () => {
 
   it("shows the items, the totals, free delivery and the address in both versions", () => {
     const e = buildConfirmationEmail(order, business, null);
+    expect(e.text).toContain("2 x Black Braided Fabric Cable, 3 Core 0.75mm, 3m (FBC-3C-075-3M-BLK)  £25.98");
+    expect(e.html).toContain("Black Braided Fabric Cable, 3 Core 0.75mm, 3m");
+    expect(e.html).toContain("Qty 2");
+    expect(e.html).toContain("FBC-3C-075-3M-BLK");
     for (const part of [e.html, e.text]) {
-      expect(part).toContain("2 x Black Braided Fabric Cable");
       expect(part).toContain("£25.98");
+      expect(part).toMatch(/Subtotal/);
+      expect(part).toMatch(/Total paid/);
+      expect(part).toContain("20 November 2026");
+      expect(part).toMatch(/reply to this email/);
       expect(part).toContain("Free");
       expect(part).toContain("BF1 9AA");
       expect(part).toContain("42");
@@ -92,7 +99,34 @@ describe("buildConfirmationEmail", () => {
     const e = buildConfirmationEmail(order, business, 7);
     const all = `${e.subject} ${e.html} ${e.text}`;
     expect(all).not.toMatch(/vat|\btax/i);
-    expect(all).not.toMatch(/tracking|track your|arrive|within \d+|next[- ]day|guarantee/i);
+    // The website promises posting "usually within 1–2 working days" and a tracking email; the email
+    // may repeat exactly that and nothing firmer.
+    expect(all).not.toMatch(/track your|arrive|next[- ]day|guarantee|tomorrow|same[- ]day/i);
+    expect(all.match(/within [^<\n]*/gi)?.every((m) => m.startsWith("within 1–2 working days"))).toBe(true);
+    expect(e.html).toContain("Usually within 1–2 working days");
+  });
+
+  it("shows what happens next, in both versions, matching the thank-you page", () => {
+    const e = buildConfirmationEmail(order, business, null);
+    for (const part of [e.html, e.text]) {
+      expect(part).toContain("Packed and posted");
+      expect(part).toContain("Usually within 1–2 working days");
+      expect(part).toMatch(/We(&#39;|')ll email your tracking link as soon as it(&#39;|')s on its way/);
+      expect(part).toContain("Free UK delivery");
+      expect(part).toContain("https://thecable.store");
+    }
+  });
+
+  it("is built for email clients: logo, preheader, light-only colours, a real button, no scripts or web fonts", () => {
+    const e = buildConfirmationEmail(order, business, 7);
+    expect(e.html).toContain('<img src="https://thecable.store/logo.png" width="96" height="56" alt="The Cable Store"');
+    expect(e.html).toContain('<meta name="color-scheme" content="light only">');
+    expect(e.html).toContain("Order #42 confirmed — we&#39;ll email your tracking link");
+    expect(e.html).toMatch(/<td[^>]*bgcolor="#b4382f"[^>]*><a href="https:\/\/thecable\.store"[^>]*>Visit the shop<\/a>/);
+    expect(e.html).toContain("max-width:600px");
+    expect(e.html).not.toMatch(/<script|<link|@import|@font-face|display:\s*(flex|grid)|background-image|url\(/i);
+    // Every tag that shows text carries its own colour, so dark-mode clients cannot leave it unreadable.
+    for (const tag of e.html.match(/<(p|h1|h2)\b[^>]*>/g) ?? []) expect(tag).toMatch(/color:#/);
   });
 
   it("copes with a missing name and missing business details", () => {
