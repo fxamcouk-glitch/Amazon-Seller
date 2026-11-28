@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "./catalogue";
-import { badgeFor, lengthMetres, listingsFor, priceLadder, samePriceEveryColour, sectionsForShop } from "./storefront";
+import { badgeFor, heroOptions, lengthMetres, listingsFor, priceLadder, samePriceEveryColour, sectionsForShop } from "./storefront";
 
 const p = (sku: string, name: string, pricePence = 1000, inStock = true): Product => ({
   sku, name, slug: sku.toLowerCase().replace(/[^a-z0-9]+/g, "-"), pricePence, summary: "", description: [], specs: [], inStock,
@@ -68,5 +68,15 @@ describe("storefront", () => {
     const red3 = p("TCS-RD-3CORE-RED-3M", "Red Round Fabric Lighting Flex, 3 Core 0.75mm², 3m", 1199);
     expect(samePriceEveryColour([black3, red3, black5, holder])).toBe(true);
     expect(samePriceEveryColour([black3, { ...red3, pricePence: 1099 }])).toBe(false);
+  });
+  it("offers banner colours that have a photo and are in stock, linking to their page", () => {
+    const zz = p("TCS-RD-3CORE-BLACK/WHITE/ZZ-5M", "Black & White Zig Zag Round Fabric Lighting Flex, 3 Core 0.75mm², 5m");
+    const red = p("TCS-RD-3CORE-RED-10M", "Red Round Fabric Lighting Flex, 3 Core 0.75mm², 10m");
+    const tw = p("TCS-TW-3CORE-RED-3M", "Red Twisted Fabric Lighting Flex, 3 Core 0.75mm², 3m", 1199, false);
+    const opts = heroOptions(listingsFor([red, tw, zz, black5]));
+    expect(opts.map((o) => [o.name, o.href, o.photo])).toEqual([
+      ["Black & White Zig Zag Round", `/products/${zz.slug}`, "/hero-zigzag.webp"],
+      ["Red Round", `/products/${red.slug}`, "/hero-red-round.webp"],
+    ]);
   });
 });

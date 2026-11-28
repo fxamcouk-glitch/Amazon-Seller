@@ -129,3 +129,23 @@ export function samePriceEveryColour(products: Product[]): boolean {
   }
   return true;
 }
+
+// Colours that have a banner photo, in the order they appear in the home page banner.
+const HERO_PHOTOS: { key: string; photo: string; short: string }[] = [
+  { key: "cable-RD-BLACK/WHITE/ZZ", photo: "zigzag", short: "Zig Zag" },
+  { key: "cable-RD-RED", photo: "red-round", short: "Red Round" },
+  { key: "cable-TW-RED", photo: "red-twisted", short: "Red Twisted" },
+];
+
+export type HeroOption = { key: string; name: string; short: string; href: string; photo: string; photoPhone: string; swatch?: string };
+
+// The banner's colour choices: only colours with a banner photo that are in stock in some length,
+// each linking to its product page. Sold-out colours drop out until they are back in stock.
+export function heroOptions(listings: ShopListing[]): HeroOption[] {
+  return HERO_PHOTOS.flatMap(({ key, photo, short }) => {
+    const l = listings.find((x) => x.key === key && x.inStock);
+    return l
+      ? [{ key, name: l.cardTitle, short, href: `/products/${l.slug}`, photo: `/hero-${photo}.webp`, photoPhone: `/hero-${photo}-phone.webp`, ...(l.image ? { swatch: l.image } : {}) }]
+      : [];
+  });
+}

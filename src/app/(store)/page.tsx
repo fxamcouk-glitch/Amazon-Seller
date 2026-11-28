@@ -5,7 +5,8 @@ import { SITE_URL } from "@/lib/site";
 import { jsonLdString } from "@/lib/seo-meta";
 import { formatPounds } from "@/lib/stats";
 import { thumbUrl } from "@/lib/images/store";
-import { priceLadder, samePriceEveryColour, sectionsForShop, type ShopSection } from "@/lib/storefront";
+import { heroOptions, priceLadder, samePriceEveryColour, sectionsForShop, type ShopSection } from "@/lib/storefront";
+import { HeroBanner } from "@/components/hero-banner";
 import { ArrowIcon, Eyebrow, ProductCard, SectionHeading, TrustList, display, focusRing } from "@/components/store";
 
 export const metadata: Metadata = {
@@ -53,49 +54,34 @@ export default async function StoreHome() {
   const metres = ladder.map((l) => l.metres);
   const cableSpecs = products.find((p) => p.sku.startsWith("TCS-") && p.specs.length > 0)?.specs ?? [];
   const keySpecs = KEY_SPECS.flatMap((label) => cableSpecs.filter((s) => s.label === label));
+  // Banner colours: in-stock colours with a banner photo; the zig zag photo alone if none are in stock.
+  const inStockHero = heroOptions(cable?.listings ?? []).map((o) => (o.swatch ? { ...o, swatch: thumbUrl(o.swatch) } : o));
+  const heroChoices = inStockHero.length
+    ? inStockHero
+    : [{ key: "all", name: "fabric cable", short: "fabric cable", href: `#${CABLE}`, photo: "/hero-zigzag.webp", photoPhone: "/hero-zigzag-phone.webp" }];
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(ORGANIZATION_JSON_LD) }} />
-      <section aria-labelledby="hero-h" className="grid overflow-hidden rounded-[20px] bg-[#16181d] text-white max-sm:grid-rows-[200px_auto]">
-        <picture className="contents">
-          <source media="(max-width: 639px)" srcSet="/hero-zigzag-phone.webp" />
-          <img
-            src="/hero-zigzag.webp"
-            alt="Black and white zig zag braided fabric lighting cable"
-            width={976}
-            height={600}
-            fetchPriority="high"
-            className="col-start-1 row-start-1 size-full object-cover sm:min-h-[440px]"
-          />
-        </picture>
-        <div className="col-start-1 row-start-2 flex flex-col justify-center px-5 pb-6 pt-5 sm:row-start-1 sm:bg-[linear-gradient(90deg,rgba(12,12,14,.86)_0,rgba(12,12,14,.86)_480px,rgba(12,12,14,0)_900px)] sm:p-12 lg:p-14">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.1em]">3 core · 0.75 mm² · Made in the EU</p>
-          <h1 id="hero-h" className={`${display} mt-3 max-w-[480px] text-[30px] font-extrabold leading-[1.08] sm:text-[42px] lg:text-[50px]`}>
-            Braided fabric cable for lamps and lighting
-          </h1>
-          {cable && cableFrom !== undefined && (
-            <p className="mt-4 max-w-[440px] text-base leading-normal text-[#f0f0f2] sm:text-[17px]">
-              {cable.listings.length} colours and styles, supplied as one continuous length
-              {metres.length > 1 && ` from ${metres[0]} to ${metres[metres.length - 1]} metres`}. From {formatPounds(cableFrom)} with free UK delivery.
-            </p>
-          )}
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={`#${CABLE}`}
-              className={`inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[10px] bg-[#b4382f] px-6 font-semibold text-white hover:brightness-90 max-sm:flex-1 max-sm:basis-full ${focusRing} focus-visible:outline-white`}
-            >
-              Shop fabric cable <ArrowIcon />
-            </Link>
-            <Link
-              href={GUIDE}
-              className={`inline-flex min-h-[50px] items-center justify-center rounded-[10px] border border-white/70 bg-[rgba(12,12,14,.55)] px-5 font-semibold text-white hover:bg-[rgba(12,12,14,.75)] max-sm:flex-1 max-sm:basis-full ${focusRing} focus-visible:outline-white`}
-            >
-              How to choose
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HeroBanner
+        options={heroChoices}
+        allHref={`#${CABLE}`}
+        allLabel={cable ? `All ${cable.listings.length} colours` : "Shop fabric cable"}
+        copy={
+          <>
+            <p className="text-[13px] font-semibold uppercase tracking-[0.1em]">3 core · 0.75 mm² · Made in the EU</p>
+            <h1 id="hero-h" className={`${display} mt-3 max-w-[480px] text-[30px] font-extrabold leading-[1.08] sm:text-[42px] lg:text-[50px]`}>
+              Braided fabric cable for lamps and lighting
+            </h1>
+            {cable && cableFrom !== undefined && (
+              <p className="mt-4 max-w-[440px] text-base leading-normal text-[#f0f0f2] sm:text-[17px]">
+                {cable.listings.length} colours and styles, supplied as one continuous length
+                {metres.length > 1 && ` from ${metres[0]} to ${metres[metres.length - 1]} metres`}. From {formatPounds(cableFrom)} with free UK delivery.
+              </p>
+            )}
+          </>
+        }
+      />
 
       <div className="mt-4">
         <TrustList />

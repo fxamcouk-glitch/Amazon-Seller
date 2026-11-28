@@ -64,3 +64,11 @@ body {
 @media (max-width: 639px) {
   body:has(#buy-form) { padding-bottom: 80px; }
 }
+
+/* Home banner: the photo drifts and zooms very slowly. Still for people who prefer less motion. */
+@keyframes hero-zoom {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.12) translate(-2%, -1.5%); }
+}
+.hero-zoom { transform-origin: 70% 50%; animation: hero-zoom 20s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .hero-zoom { animation: none; } }
