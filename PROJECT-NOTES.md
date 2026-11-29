@@ -289,3 +289,9 @@ Written 2026-10-24 so the planning from the first session isn't lost. This proje
   - Home banner: colour picker with slow zoom.
     - Only in-stock colours that have a banner photo are offered (now Zig Zag and Red Round; Red Twisted is sold out).
     - The photos are public/hero-*.webp.
+- **MCF block explained (case 13538464682, Leon, 28 Nov 2026):**
+  - MCF is blocked across the EU region because Amazon **France** has a negative balance.
+  - On 29 Nov it was −€6.24 total (−€5.11 funds available), with a "Repay Balance" button on the FR payments dashboard.
+  - The FR/ES/AE charge card ends 1501 (expires 07/2027).
+  - Once the owner repays it, MCF should resume; Amazon says up to 36 hours.
+  - After that, set MCF_ENABLED=true on Render (with the owner's yes) and add the SP-API keys.
